@@ -1,0 +1,117 @@
+# Save this file in your arminff repo as:  .github/workflows/snake.yml
+# It makes the images your README shows and saves them to a branch called "output":
+#   - header.svg / footer.svg: the dark animated wave banners (edit the text or colours below)
+#   - github-snake.svg / github-snake-dark.svg: a snake eating your contribution graph
+
+name: Generate snake and banner
+
+on:
+  # once a day (06:23 UTC), so the snake keeps up with your new contributions
+  schedule:
+    - cron: "23 6 * * *"
+  # adds a "Run workflow" button in the Actions tab
+  workflow_dispatch:
+  # and every time you push to main
+  push:
+    branches:
+      - main
+
+jobs:
+  generate:
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      # One snake for light mode, one for dark mode, in the README's dark grey palette.
+      # color_dots = 5 colours: empty cell first, then low to high contributions.
+      - name: Generate snake SVGs
+        uses: Platane/snk/svg-only@v3
+        with:
+          github_user_name: ${{ github.repository_owner }}
+          outputs: |
+            dist/github-snake.svg?color_snake=#161b22&color_dots=#ebedf0,#c6cbd1,#959da5,#6a737d,#3f4650
+            dist/github-snake-dark.svg?color_snake=#e6edf3&color_dots=#161b22,#30363d,#484f58,#6e7681,#8b949e
+
+      # Animated banners. Main colour: #161B22, wave colour: #30363D.
+      - name: Write header and footer banners
+        run: |
+          mkdir -p dist
+          cat > dist/header.svg <<'SVG'
+          <svg xmlns="http://www.w3.org/2000/svg" width="854" height="200" viewBox="0 0 854 200" role="img" aria-labelledby="title">
+            <title id="title">Armin Farzanehnia, Computer Science at Toronto Metropolitan University</title>
+            <style>
+              .w { animation: drift linear infinite; }
+              @keyframes drift { from { transform: translateX(0); } to { transform: translateX(-854px); } }
+              .s { fill: #E6EDF3; animation: twinkle ease-in-out infinite; }
+              @keyframes twinkle { 0%, 100% { opacity: .12; } 50% { opacity: .85; } }
+              @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+              .name { font: 700 44px -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif; fill: #FFFFFF; animation: rise 1.2s ease-out both; }
+              .sub { font: 500 16px -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif; fill: #C9D1D9; letter-spacing: .3px; animation: rise 1.2s .35s ease-out both; }
+              @keyframes rise { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+            </style>
+            <g class="w" style="animation-duration:18s" opacity=".4"><path fill="#30363D" d="M0,0 L0,173.00 Q71.17,143.00 142.33,173.00 T284.67,173.00 T427.00,173.00 T569.33,173.00 T711.67,173.00 T854.00,173.00 T996.33,173.00 T1138.67,173.00 T1281.00,173.00 T1423.33,173.00 T1565.67,173.00 T1708.00,173.00 L1708,0 Z"/></g>
+            <g class="w" style="animation-duration:12s;animation-direction:reverse" opacity=".75"><path fill="#30363D" d="M0,0 L0,162.00 Q106.75,190.00 213.50,162.00 T427.00,162.00 T640.50,162.00 T854.00,162.00 T1067.50,162.00 T1281.00,162.00 T1494.50,162.00 T1708.00,162.00 L1708,0 Z"/></g>
+            <g class="w" style="animation-duration:22s"><path fill="#161B22" d="M0,0 L0,150.00 Q106.75,126.00 213.50,150.00 T427.00,150.00 T640.50,150.00 T854.00,150.00 T1067.50,150.00 T1281.00,150.00 T1494.50,150.00 T1708.00,150.00 L1708,0 Z"/></g>
+            <g>
+              <circle class="s" cx="31.5" cy="82.5" r="1.6" style="animation-delay:-1.36s;animation-duration:3.91s"/>
+              <circle class="s" cx="62.2" cy="113.3" r="1.6" style="animation-delay:-1.89s;animation-duration:3.79s"/>
+              <circle class="s" cx="97.2" cy="50.2" r="0.9" style="animation-delay:-1.62s;animation-duration:3.98s"/>
+              <circle class="s" cx="148.9" cy="87.0" r="1.6" style="animation-delay:-2.89s;animation-duration:3.51s"/>
+              <circle class="s" cx="186.0" cy="31.8" r="0.9" style="animation-delay:-2.50s;animation-duration:2.33s"/>
+              <circle class="s" cx="208.3" cy="36.6" r="1.1" style="animation-delay:-1.92s;animation-duration:3.20s"/>
+              <circle class="s" cx="262.3" cy="137.7" r="0.9" style="animation-delay:-2.12s;animation-duration:2.83s"/>
+              <circle class="s" cx="288.5" cy="20.8" r="0.9" style="animation-delay:-1.20s;animation-duration:3.89s"/>
+              <circle class="s" cx="330.2" cy="132.7" r="0.9" style="animation-delay:-0.64s;animation-duration:4.05s"/>
+              <circle class="s" cx="358.9" cy="37.0" r="1.3" style="animation-delay:-1.01s;animation-duration:2.82s"/>
+              <circle class="s" cx="395.5" cy="29.0" r="0.9" style="animation-delay:-0.03s;animation-duration:3.13s"/>
+              <circle class="s" cx="445.4" cy="35.7" r="1.1" style="animation-delay:-2.96s;animation-duration:3.74s"/>
+              <circle class="s" cx="481.2" cy="136.7" r="0.9" style="animation-delay:-0.81s;animation-duration:4.14s"/>
+              <circle class="s" cx="528.8" cy="38.5" r="1.6" style="animation-delay:-2.99s;animation-duration:3.40s"/>
+              <circle class="s" cx="560.4" cy="17.3" r="1.1" style="animation-delay:-0.64s;animation-duration:2.72s"/>
+              <circle class="s" cx="603.1" cy="21.2" r="0.9" style="animation-delay:-0.63s;animation-duration:3.47s"/>
+              <circle class="s" cx="620.8" cy="28.0" r="1.6" style="animation-delay:-2.50s;animation-duration:2.47s"/>
+              <circle class="s" cx="668.1" cy="91.0" r="1.3" style="animation-delay:-2.73s;animation-duration:3.84s"/>
+              <circle class="s" cx="702.0" cy="35.9" r="1.1" style="animation-delay:-2.06s;animation-duration:2.98s"/>
+              <circle class="s" cx="745.7" cy="21.9" r="0.9" style="animation-delay:-0.31s;animation-duration:2.28s"/>
+              <circle class="s" cx="795.8" cy="42.0" r="1.6" style="animation-delay:-0.77s;animation-duration:3.85s"/>
+              <circle class="s" cx="823.8" cy="49.0" r="1.1" style="animation-delay:-2.79s;animation-duration:4.15s"/>
+            </g>
+            <text class="name" x="427" y="86" text-anchor="middle">Armin Farzanehnia</text>
+            <text class="sub" x="427" y="120" text-anchor="middle">Computer Science @ Toronto Metropolitan University</text>
+          </svg>
+          SVG
+          cat > dist/footer.svg <<'SVG'
+          <svg xmlns="http://www.w3.org/2000/svg" width="854" height="110" viewBox="0 0 854 110" role="img" aria-label="Decorative wave">
+            <style>
+              .w { animation: drift linear infinite; }
+              @keyframes drift { from { transform: translateX(0); } to { transform: translateX(-854px); } }
+              .s { fill: #E6EDF3; animation: twinkle ease-in-out infinite; }
+              @keyframes twinkle { 0%, 100% { opacity: .12; } 50% { opacity: .85; } }
+              @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+            </style>
+            <g class="w" style="animation-duration:18s" opacity=".4"><path fill="#30363D" d="M0,110 L0,31.00 Q71.17,5.00 142.33,31.00 T284.67,31.00 T427.00,31.00 T569.33,31.00 T711.67,31.00 T854.00,31.00 T996.33,31.00 T1138.67,31.00 T1281.00,31.00 T1423.33,31.00 T1565.67,31.00 T1708.00,31.00 L1708,110 Z"/></g>
+            <g class="w" style="animation-duration:12s;animation-direction:reverse" opacity=".75"><path fill="#30363D" d="M0,110 L0,41.00 Q106.75,65.00 213.50,41.00 T427.00,41.00 T640.50,41.00 T854.00,41.00 T1067.50,41.00 T1281.00,41.00 T1494.50,41.00 T1708.00,41.00 L1708,110 Z"/></g>
+            <g class="w" style="animation-duration:22s"><path fill="#161B22" d="M0,110 L0,53.00 Q106.75,31.00 213.50,53.00 T427.00,53.00 T640.50,53.00 T854.00,53.00 T1067.50,53.00 T1281.00,53.00 T1494.50,53.00 T1708.00,53.00 L1708,110 Z"/></g>
+            <g>
+              <circle class="s" cx="67.8" cy="93.7" r="0.9" style="animation-delay:-2.52s;animation-duration:3.75s"/>
+              <circle class="s" cx="135.5" cy="71.7" r="1.1" style="animation-delay:-0.34s;animation-duration:3.14s"/>
+              <circle class="s" cx="227.2" cy="87.4" r="1.1" style="animation-delay:-0.04s;animation-duration:2.63s"/>
+              <circle class="s" cx="321.1" cy="99.3" r="1.6" style="animation-delay:-0.48s;animation-duration:3.79s"/>
+              <circle class="s" cx="403.8" cy="89.8" r="1.1" style="animation-delay:-0.40s;animation-duration:4.14s"/>
+              <circle class="s" cx="487.0" cy="94.8" r="1.1" style="animation-delay:-2.62s;animation-duration:2.78s"/>
+              <circle class="s" cx="640.2" cy="87.3" r="1.1" style="animation-delay:-0.55s;animation-duration:4.14s"/>
+              <circle class="s" cx="682.9" cy="100.9" r="1.6" style="animation-delay:-0.90s;animation-duration:2.92s"/>
+              <circle class="s" cx="772.7" cy="74.7" r="0.9" style="animation-delay:-1.00s;animation-duration:3.83s"/>
+            </g>
+          </svg>
+          SVG
+
+      - name: Push everything to the output branch
+        uses: crazy-max/ghaction-github-pages@v5
+        with:
+          target_branch: output
+          build_dir: dist
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

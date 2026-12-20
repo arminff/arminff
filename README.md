@@ -21,10 +21,9 @@
 
 <p align="center">
   <!-- TODO: replace YOUR-LINKEDIN with your LinkedIn handle -->
-  <a href="https://www.linkedin.com/in/YOUR-LINKEDIN/"><img src="https://skillicons.dev/icons?i=linkedin" alt="LinkedIn" height="40" /></a>
+  <a href="https://www.linkedin.com/in/arminfn/"><img src="https://skillicons.dev/icons?i=linkedin" alt="LinkedIn" height="40" /></a>
   &nbsp;
   <!-- Delete this link if you'd rather not show your email publicly -->
-  <a href="mailto:arminfn2004@gmail.com"><img src="https://skillicons.dev/icons?i=gmail" alt="Email" height="40" /></a>
 </p>
 
 ## 👋 About me

@@ -1,6 +1,7 @@
 # Save this file in your arminff repo as:  .github/workflows/snake.yml
 # It makes the images your README shows and saves them to a branch called "output":
-#   - header.svg / footer.svg: the dark animated wave banners (edit the text or colours below)
+#   - header.svg / footer.svg: Matrix rain + a tesseract rotating in 4D + a space-time grid,
+#     drawn by the Python script below (edit NAME, SUBTITLE, colours etc. at its top)
 #   - github-snake.svg / github-snake-dark.svg: a snake eating your contribution graph
 
 name: Generate snake and banner
@@ -24,89 +25,277 @@ jobs:
     timeout-minutes: 5
 
     steps:
-      # One snake for light mode, one for dark mode, in the README's dark grey palette.
+      # Matrix-green snake: one for light mode, one for dark mode.
       # color_dots = 5 colours: empty cell first, then low to high contributions.
       - name: Generate snake SVGs
         uses: Platane/snk/svg-only@v3
         with:
           github_user_name: ${{ github.repository_owner }}
           outputs: |
-            dist/github-snake.svg?color_snake=#161b22&color_dots=#ebedf0,#c6cbd1,#959da5,#6a737d,#3f4650
-            dist/github-snake-dark.svg?color_snake=#e6edf3&color_dots=#161b22,#30363d,#484f58,#6e7681,#8b949e
+            dist/github-snake.svg?color_snake=#0a7f2e&color_dots=#ebedf0,#9be9a8,#40c463,#30a14e,#216e39
+            dist/github-snake-dark.svg?color_snake=#00ff41&color_dots=#161b22,#0e4429,#006d32,#26a641,#39d353
 
-      # Animated banners. Main colour: #161B22, wave colour: #30363D.
-      - name: Write header and footer banners
+      - name: Render Matrix + tesseract banners
         run: |
           mkdir -p dist
-          cat > dist/header.svg <<'SVG'
-          <svg xmlns="http://www.w3.org/2000/svg" width="854" height="200" viewBox="0 0 854 200" role="img" aria-labelledby="title">
-            <title id="title">Armin Farzanehnia, Computer Science at Toronto Metropolitan University</title>
-            <style>
-              .w { animation: drift linear infinite; }
-              @keyframes drift { from { transform: translateX(0); } to { transform: translateX(-854px); } }
-              .s { fill: #E6EDF3; animation: twinkle ease-in-out infinite; }
-              @keyframes twinkle { 0%, 100% { opacity: .12; } 50% { opacity: .85; } }
-              @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
-              .name { font: 700 44px -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif; fill: #FFFFFF; animation: rise 1.2s ease-out both; }
-              .sub { font: 500 16px -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif; fill: #C9D1D9; letter-spacing: .3px; animation: rise 1.2s .35s ease-out both; }
-              @keyframes rise { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+          python3 - dist <<'PY'
+          """Matrix + tesseract + space-time banner for github.com/arminff.
+
+          Writes header.svg and footer.svg into the folder given as the first argument.
+          Pure standard-library Python, so it runs as-is on GitHub Actions.
+          """
+          import itertools
+          import math
+          import os
+          import random
+          import sys
+
+          # ------------------------------ edit me ------------------------------
+          NAME = "ARMIN FARZANEHNIA"
+          SUBTITLE = "ML / AI ENGINEERING\u00a0\u00a0·\u00a0\u00a0CS @ TORONTO METROPOLITAN UNIVERSITY"
+          PROMPT = "armin@tmu:~$ ./render --mode=matrix --dims=4"
+          EQUATIONS = "ds² = −c²dt² + dx² + dy² + dz²\u00a0\u00a0\u00a0\u00a0\u00a0θ ← θ − η∇L(θ)"
+          FOOTER_TEXT = "EOF  ·  thanks for stopping by  ·  banner rendered daily by a 4D → 2D projection"
+          GREEN = "#00FF41"   # matrix green
+          HEAD = "#D7FFE0"    # bright tip of each falling column
+          BG = "#0D1117"      # background (GitHub dark)
+          # ---------------------------------------------------------------------
+
+          OUT = sys.argv[1] if len(sys.argv) > 1 else "dist"
+          os.makedirs(OUT, exist_ok=True)
+          W = 854
+          MONO = "ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace"
+          GLYPHS = "ｱｲｳｴｵｶｷｸｹｺｻｼｽｾｿﾀﾁﾂﾃﾄﾅﾆﾇﾈﾉﾊﾋﾌﾍﾎﾏﾐﾑﾒﾓﾔﾕﾖﾗﾘﾙﾚﾛﾜ0123456789λΣπ∂∇∞ψΩ∫≈"
+
+
+          def f(v):
+              """Compact number: one decimal, no trailing .0"""
+              s = f"{v:.1f}"
+              return s[:-2] if s.endswith(".0") else s
+
+
+          def rain(height, cols, seed, step=15):
+              """Columns of glyphs that fall forever (CSS translateY loop)."""
+              rnd = random.Random(seed)
+              out, colw = [], W / cols
+              for i in range(cols):
+                  x = f(colw * i + colw / 2 + rnd.uniform(-4, 4))
+                  n = rnd.randint(7, 14)
+                  chars = "".join(rnd.choice(GLYPHS) for _ in range(n))
+                  xs = " ".join([x] * n)
+                  ys = " ".join(str(k * step) for k in range(n))
+                  dur = rnd.uniform(4.5, 10)
+                  out.append(
+                      f'<text class="r" x="{xs}" y="{ys}" opacity="{rnd.uniform(.35, .85):.2f}" '
+                      f'style="animation-duration:{dur:.2f}s;animation-delay:-{rnd.uniform(0, dur):.2f}s">{chars}</text>')
+              return "\n    ".join(out)
+
+
+          # ---------------------------- tesseract ------------------------------
+          VERTS = list(itertools.product((-1, 1), repeat=4))
+          EDGES = [(i, j) for i in range(16) for j in range(i + 1, 16)
+                   if sum(a != b for a, b in zip(VERTS[i], VERTS[j])) == 1]
+
+
+          def euler_circuit():
+              """Every vertex has degree 4, so one unbroken path can draw all 32 edges."""
+              adj = {i: [] for i in range(16)}
+              for k, (a, b) in enumerate(EDGES):
+                  adj[a].append((b, k))
+                  adj[b].append((a, k))
+              used, stack, path, ptr = [False] * len(EDGES), [0], [], [0] * 16
+              while stack:
+                  v = stack[-1]
+                  while ptr[v] < len(adj[v]) and used[adj[v][ptr[v]][1]]:
+                      ptr[v] += 1
+                  if ptr[v] == len(adj[v]):
+                      path.append(stack.pop())
+                  else:
+                      u, k = adj[v][ptr[v]]
+                      used[k] = True
+                      stack.append(u)
+              return path[::-1]
+
+
+          def project(p, th):
+              """Rotate in the xw and yz planes, then 4D -> 3D -> 2D perspective."""
+              x, y, z, w = p
+              c, s = math.cos(th), math.sin(th)
+              x, w = x * c - w * s, x * s + w * c
+              y, z = y * c - z * s, y * s + z * c
+              k4 = 3.2 / (3.2 - w)
+              x, y, z = x * k4, y * k4, z * k4
+              a, b = math.radians(24), math.radians(-32)            # fixed viewing angle
+              y, z = y * math.cos(a) - z * math.sin(a), y * math.sin(a) + z * math.cos(a)
+              x, z = x * math.cos(b) + z * math.sin(b), -x * math.sin(b) + z * math.cos(b)
+              k3 = 7.0 / (7.0 - z)
+              return x * k3, y * k3
+
+
+          def tesseract(cx, cy, radius, frames=20, dur=7.0):
+              circuit = euler_circuit()
+              thetas = [math.pi / 2 * i / frames for i in range(frames + 1)]   # a quarter turn maps it onto itself
+              pts = [[project(v, t) for v in VERTS] for t in thetas]
+              m = max(max(abs(x), abs(y)) for fr in pts for x, y in fr)
+              sc = radius / m
+              P = lambda x, y: f"{f(cx + x * sc)},{f(cy + y * sc)}"
+              edges, dots = [], []
+              for fr in pts:
+                  seq = [P(*fr[i]) for i in circuit]
+                  edges.append("M" + seq[0] + "L" + " ".join(seq[1:]))
+                  dots.append("".join(f"M{P(*xy)}h0" for xy in fr))
+              anim = f'dur="{dur}s" repeatCount="indefinite" calcMode="linear"'
+              return (f'<path class="tes" d="{edges[0]}"><animate attributeName="d" {anim} values="{";".join(edges)}"/></path>\n    '
+                      f'<path class="node" d="{dots[0]}"><animate attributeName="d" {anim} values="{";".join(dots)}"/></path>')
+
+
+          # --------------------------- space-time grid --------------------------
+          def spacetime(cx, horizon, focal=118, cam_h=2.3, well_z=4.6, depth=0.9, soft=0.55):
+              """A flat grid seen in perspective, dented by a mass (the tesseract) into a gravity well."""
+              def screen(X, Z):
+                  dip = depth / math.sqrt(X * X + (Z - well_z) ** 2 + soft)
+                  return cx + focal * X / Z, horizon + focal * (cam_h + dip) / Z
+              lines = []
+              for Z in (1.6, 2.1, 2.7, 3.4, 4.2, 5.1, 6.2, 7.6, 9.4):           # rows, near to far
+                  seg = [screen(X / 3, Z) for X in range(-33, 34, 2)]
+                  lines.append((seg, max(.1, .5 - Z * .04)))
+              for X in range(-12, 13):                                         # columns converging on the horizon
+                  seg = [screen(X, Z / 10) for Z in range(16, 95, 6)]
+                  lines.append((seg, .2))
+              out = []
+              for seg, op in lines:
+                  seg = [(x, y) for x, y in seg if -40 < x < W + 40]
+                  if len(seg) > 1:
+                      d = "M" + " ".join(f"{f(x)},{f(y)}" for x, y in seg)
+                      out.append(f'<path d="{d}" opacity="{op:.2f}"/>')
+              well = screen(0, well_z)
+              return "\n      ".join(out), well
+
+
+          def corners(w, h, m=10, L=16):
+              return (f'<path class="hud" d="M{m},{m + L}V{m}H{m + L} M{w - m - L},{m}H{w - m}V{m + L} '
+                      f'M{w - m},{h - m - L}V{h - m}H{w - m - L} M{m + L},{h - m}H{m}V{h - m - L}"/>')
+
+
+          COMMON_CSS = f"""
+              .r {{ font: 13px {MONO}; fill: url(#rg); animation: fall linear infinite; }}
+              .hud {{ fill: none; stroke: {GREEN}; stroke-opacity: .55; stroke-width: 1.5; }}
+              .grid path {{ fill: none; stroke: {GREEN}; stroke-width: .8; }}
+              .grid {{ animation: pulse 6s ease-in-out infinite; }}
+              @keyframes pulse {{ 0%, 100% {{ opacity: .75; }} 50% {{ opacity: 1; }} }}
+              .cur {{ animation: blink 1s steps(1) infinite; }}
+              @keyframes blink {{ 50% {{ opacity: 0; }} }}
+              @media (prefers-reduced-motion: reduce) {{ * {{ animation: none !important; }} }}"""
+
+          DEFS = f"""<linearGradient id="rg" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="{GREEN}" stop-opacity="0"/>
+                <stop offset=".72" stop-color="{GREEN}" stop-opacity=".5"/>
+                <stop offset=".93" stop-color="{GREEN}" stop-opacity=".95"/>
+                <stop offset="1" stop-color="{HEAD}"/>
+              </linearGradient>
+              <filter id="glow" x="-20%" y="-20%" width="140%" height="140%">
+                <feGaussianBlur stdDeviation="2.4" result="b"/>
+                <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+              </filter>
+              <pattern id="scan" width="4" height="3" patternUnits="userSpaceOnUse">
+                <rect width="4" height="1" fill="#000" opacity=".28"/>
+              </pattern>"""
+
+
+          def header():
+              H = 220
+              tcx, tcy = 690, 92
+              grid, (wx, wy) = spacetime(cx=tcx, horizon=96)
+              ripples = "".join(
+                  f'<ellipse class="rip" cx="{f(wx)}" cy="{f(wy)}" rx="46" ry="9" style="animation-delay:-{i * 1.6:.1f}s"/>'
+                  for i in range(3))
+              return f"""<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}" role="img" aria-labelledby="t">
+            <title id="t">{NAME.title()}: {SUBTITLE}</title>
+            <style>{COMMON_CSS}
+              @keyframes fall {{ from {{ transform: translateY(-235px); }} to {{ transform: translateY({H + 25}px); }} }}
+              .tes {{ fill: none; stroke: {GREEN}; stroke-width: 1.6; stroke-linejoin: round; filter: url(#glow); }}
+              .node {{ fill: none; stroke: {HEAD}; stroke-width: 4.5; stroke-linecap: round; filter: url(#glow); }}
+              .rip {{ fill: none; stroke: {GREEN}; stroke-width: 1.2; transform-box: fill-box; transform-origin: center; animation: ripple 4.8s ease-out infinite; }}
+              @keyframes ripple {{ from {{ transform: scale(.25); opacity: .9; }} to {{ transform: scale(3.2); opacity: 0; }} }}
+              .p {{ font: 12px {MONO}; fill: {GREEN}; fill-opacity: .8; }}
+              .name {{ font: 700 33px {MONO}; letter-spacing: 1.5px; fill: {HEAD}; filter: url(#glow); animation: flicker 5s steps(1) infinite; }}
+              @keyframes flicker {{ 0%, 100% {{ opacity: 1; }} 41% {{ opacity: .72; }} 42% {{ opacity: 1; }} 77% {{ opacity: .82; }} 78% {{ opacity: 1; }} }}
+              .ghost {{ font: 700 33px {MONO}; letter-spacing: 1.5px; opacity: 0; animation: glitch 7s steps(1) infinite; }}
+              .g2 {{ animation-delay: -3.3s; }}
+              @keyframes glitch {{ 0%, 100% {{ opacity: 0; transform: none; }} 91% {{ opacity: .8; transform: translate(-3px, 1px); }} 92% {{ opacity: 0; }} 95% {{ opacity: .6; transform: translate(3px, -1px); }} 96% {{ opacity: 0; }} }}
+              .sub {{ font: 600 12.5px {MONO}; fill: {GREEN}; letter-spacing: .4px; }}
+              .eq {{ font: 12px {MONO}; fill: {GREEN}; fill-opacity: .62; }}
+              .lbl {{ font: 10px {MONO}; fill: {GREEN}; fill-opacity: .6; }}
             </style>
-            <g class="w" style="animation-duration:18s" opacity=".4"><path fill="#30363D" d="M0,0 L0,173.00 Q71.17,143.00 142.33,173.00 T284.67,173.00 T427.00,173.00 T569.33,173.00 T711.67,173.00 T854.00,173.00 T996.33,173.00 T1138.67,173.00 T1281.00,173.00 T1423.33,173.00 T1565.67,173.00 T1708.00,173.00 L1708,0 Z"/></g>
-            <g class="w" style="animation-duration:12s;animation-direction:reverse" opacity=".75"><path fill="#30363D" d="M0,0 L0,162.00 Q106.75,190.00 213.50,162.00 T427.00,162.00 T640.50,162.00 T854.00,162.00 T1067.50,162.00 T1281.00,162.00 T1494.50,162.00 T1708.00,162.00 L1708,0 Z"/></g>
-            <g class="w" style="animation-duration:22s"><path fill="#161B22" d="M0,0 L0,150.00 Q106.75,126.00 213.50,150.00 T427.00,150.00 T640.50,150.00 T854.00,150.00 T1067.50,150.00 T1281.00,150.00 T1494.50,150.00 T1708.00,150.00 L1708,0 Z"/></g>
-            <g>
-              <circle class="s" cx="31.5" cy="82.5" r="1.6" style="animation-delay:-1.36s;animation-duration:3.91s"/>
-              <circle class="s" cx="62.2" cy="113.3" r="1.6" style="animation-delay:-1.89s;animation-duration:3.79s"/>
-              <circle class="s" cx="97.2" cy="50.2" r="0.9" style="animation-delay:-1.62s;animation-duration:3.98s"/>
-              <circle class="s" cx="148.9" cy="87.0" r="1.6" style="animation-delay:-2.89s;animation-duration:3.51s"/>
-              <circle class="s" cx="186.0" cy="31.8" r="0.9" style="animation-delay:-2.50s;animation-duration:2.33s"/>
-              <circle class="s" cx="208.3" cy="36.6" r="1.1" style="animation-delay:-1.92s;animation-duration:3.20s"/>
-              <circle class="s" cx="262.3" cy="137.7" r="0.9" style="animation-delay:-2.12s;animation-duration:2.83s"/>
-              <circle class="s" cx="288.5" cy="20.8" r="0.9" style="animation-delay:-1.20s;animation-duration:3.89s"/>
-              <circle class="s" cx="330.2" cy="132.7" r="0.9" style="animation-delay:-0.64s;animation-duration:4.05s"/>
-              <circle class="s" cx="358.9" cy="37.0" r="1.3" style="animation-delay:-1.01s;animation-duration:2.82s"/>
-              <circle class="s" cx="395.5" cy="29.0" r="0.9" style="animation-delay:-0.03s;animation-duration:3.13s"/>
-              <circle class="s" cx="445.4" cy="35.7" r="1.1" style="animation-delay:-2.96s;animation-duration:3.74s"/>
-              <circle class="s" cx="481.2" cy="136.7" r="0.9" style="animation-delay:-0.81s;animation-duration:4.14s"/>
-              <circle class="s" cx="528.8" cy="38.5" r="1.6" style="animation-delay:-2.99s;animation-duration:3.40s"/>
-              <circle class="s" cx="560.4" cy="17.3" r="1.1" style="animation-delay:-0.64s;animation-duration:2.72s"/>
-              <circle class="s" cx="603.1" cy="21.2" r="0.9" style="animation-delay:-0.63s;animation-duration:3.47s"/>
-              <circle class="s" cx="620.8" cy="28.0" r="1.6" style="animation-delay:-2.50s;animation-duration:2.47s"/>
-              <circle class="s" cx="668.1" cy="91.0" r="1.3" style="animation-delay:-2.73s;animation-duration:3.84s"/>
-              <circle class="s" cx="702.0" cy="35.9" r="1.1" style="animation-delay:-2.06s;animation-duration:2.98s"/>
-              <circle class="s" cx="745.7" cy="21.9" r="0.9" style="animation-delay:-0.31s;animation-duration:2.28s"/>
-              <circle class="s" cx="795.8" cy="42.0" r="1.6" style="animation-delay:-0.77s;animation-duration:3.85s"/>
-              <circle class="s" cx="823.8" cy="49.0" r="1.1" style="animation-delay:-2.79s;animation-duration:4.15s"/>
+            <defs>
+              {DEFS}
+              <linearGradient id="shade" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0" stop-color="{BG}" stop-opacity=".9"/>
+                <stop offset=".5" stop-color="{BG}" stop-opacity=".6"/>
+                <stop offset=".72" stop-color="{BG}" stop-opacity="0"/>
+              </linearGradient>
+              <radialGradient id="vig" cx=".5" cy=".5" r=".75">
+                <stop offset=".6" stop-color="#000" stop-opacity="0"/>
+                <stop offset="1" stop-color="#000" stop-opacity=".55"/>
+              </radialGradient>
+              <clipPath id="clip"><rect width="{W}" height="{H}" rx="14"/></clipPath>
+            </defs>
+            <g clip-path="url(#clip)">
+              <rect width="{W}" height="{H}" fill="{BG}"/>
+              <g class="grid">
+                {grid}
+              </g>
+              {rain(H, 30, seed=42)}
+              <rect width="{W}" height="{H}" fill="url(#shade)"/>
+              {ripples}
+              {tesseract(tcx, tcy, radius=66)}
+              <text class="lbl" x="{W - 32}" y="34" text-anchor="end">tesseract · R(xw)·R(yz) · 4D → 3D → 2D</text>
+              <text class="p" x="32" y="40">{PROMPT}<tspan class="cur">▋</tspan></text>
+              <text class="ghost" x="32" y="96" fill="#00FFC8">{NAME}</text>
+              <text class="ghost g2" x="32" y="96" fill="#7CFF6B">{NAME}</text>
+              <text class="name" x="32" y="96">{NAME}</text>
+              <text class="sub" x="32" y="126">{SUBTITLE}</text>
+              <text class="eq" x="32" y="162">{EQUATIONS}</text>
+              <rect width="{W}" height="{H}" fill="url(#scan)"/>
+              <rect width="{W}" height="{H}" fill="url(#vig)"/>
+              {corners(W, H)}
             </g>
-            <text class="name" x="427" y="86" text-anchor="middle">Armin Farzanehnia</text>
-            <text class="sub" x="427" y="120" text-anchor="middle">Computer Science @ Toronto Metropolitan University</text>
           </svg>
-          SVG
-          cat > dist/footer.svg <<'SVG'
-          <svg xmlns="http://www.w3.org/2000/svg" width="854" height="110" viewBox="0 0 854 110" role="img" aria-label="Decorative wave">
-            <style>
-              .w { animation: drift linear infinite; }
-              @keyframes drift { from { transform: translateX(0); } to { transform: translateX(-854px); } }
-              .s { fill: #E6EDF3; animation: twinkle ease-in-out infinite; }
-              @keyframes twinkle { 0%, 100% { opacity: .12; } 50% { opacity: .85; } }
-              @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+          """
+
+
+          def footer():
+              H = 90
+              grid, _ = spacetime(cx=W / 2, horizon=8, focal=60, cam_h=1.5, depth=0.0)
+              return f"""<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}" role="img" aria-label="Footer">
+            <style>{COMMON_CSS}
+              @keyframes fall {{ from {{ transform: translateY(-235px); }} to {{ transform: translateY({H + 25}px); }} }}
+              .t {{ font: 12.5px {MONO}; fill: {GREEN}; fill-opacity: .85; }}
             </style>
-            <g class="w" style="animation-duration:18s" opacity=".4"><path fill="#30363D" d="M0,110 L0,31.00 Q71.17,5.00 142.33,31.00 T284.67,31.00 T427.00,31.00 T569.33,31.00 T711.67,31.00 T854.00,31.00 T996.33,31.00 T1138.67,31.00 T1281.00,31.00 T1423.33,31.00 T1565.67,31.00 T1708.00,31.00 L1708,110 Z"/></g>
-            <g class="w" style="animation-duration:12s;animation-direction:reverse" opacity=".75"><path fill="#30363D" d="M0,110 L0,41.00 Q106.75,65.00 213.50,41.00 T427.00,41.00 T640.50,41.00 T854.00,41.00 T1067.50,41.00 T1281.00,41.00 T1494.50,41.00 T1708.00,41.00 L1708,110 Z"/></g>
-            <g class="w" style="animation-duration:22s"><path fill="#161B22" d="M0,110 L0,53.00 Q106.75,31.00 213.50,53.00 T427.00,53.00 T640.50,53.00 T854.00,53.00 T1067.50,53.00 T1281.00,53.00 T1494.50,53.00 T1708.00,53.00 L1708,110 Z"/></g>
-            <g>
-              <circle class="s" cx="67.8" cy="93.7" r="0.9" style="animation-delay:-2.52s;animation-duration:3.75s"/>
-              <circle class="s" cx="135.5" cy="71.7" r="1.1" style="animation-delay:-0.34s;animation-duration:3.14s"/>
-              <circle class="s" cx="227.2" cy="87.4" r="1.1" style="animation-delay:-0.04s;animation-duration:2.63s"/>
-              <circle class="s" cx="321.1" cy="99.3" r="1.6" style="animation-delay:-0.48s;animation-duration:3.79s"/>
-              <circle class="s" cx="403.8" cy="89.8" r="1.1" style="animation-delay:-0.40s;animation-duration:4.14s"/>
-              <circle class="s" cx="487.0" cy="94.8" r="1.1" style="animation-delay:-2.62s;animation-duration:2.78s"/>
-              <circle class="s" cx="640.2" cy="87.3" r="1.1" style="animation-delay:-0.55s;animation-duration:4.14s"/>
-              <circle class="s" cx="682.9" cy="100.9" r="1.6" style="animation-delay:-0.90s;animation-duration:2.92s"/>
-              <circle class="s" cx="772.7" cy="74.7" r="0.9" style="animation-delay:-1.00s;animation-duration:3.83s"/>
+            <defs>
+              {DEFS}
+              <clipPath id="clip"><rect width="{W}" height="{H}" rx="14"/></clipPath>
+            </defs>
+            <g clip-path="url(#clip)">
+              <rect width="{W}" height="{H}" fill="{BG}"/>
+              <g class="grid">
+                {grid}
+              </g>
+              {rain(H, 30, seed=7)}
+              <rect x="0" y="28" width="{W}" height="34" fill="{BG}" opacity=".75"/>
+              <text class="t" x="{W / 2:.0f}" y="50" text-anchor="middle">&gt; {FOOTER_TEXT} <tspan class="cur">▋</tspan></text>
+              <rect width="{W}" height="{H}" fill="url(#scan)"/>
+              {corners(W, H, m=8, L=12)}
             </g>
           </svg>
-          SVG
+          """
+
+
+          for name, svg in (("header.svg", header()), ("footer.svg", footer())):
+              with open(os.path.join(OUT, name), "w", encoding="utf-8") as fh:
+                  fh.write(svg)
+              print(name, len(svg.encode("utf-8")), "bytes")
+          PY
 
       - name: Push everything to the output branch
         uses: crazy-max/ghaction-github-pages@v5

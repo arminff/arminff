@@ -30,7 +30,7 @@
 
 - 🔬 LLM research: fine-tuning, retrieval-augmented generation and evaluation for code translation; presented at the **HCSL-TMU** Research Showcase
 - 💼 **Software Engineering Co-op @ Purpose Unlimited** (fintech, 8 months): onboarded financial firms onto a multi-tenant platform, worked production support tickets, patched CVEs
-- ✈️ Incoming **IT Co-op @ Air Canada** (Winter 2027)
+- ✈️ Incoming **IT Co-op @ Air Canada** (2027)
 - 🎮 Earlier: game development with Unity Engine
 - 📚 Currently building neural nets from scratch with Karpathy's *Neural Networks: Zero to Hero*
 - 🎯 Looking for **Summer 2027 ML / AI engineering internships**
